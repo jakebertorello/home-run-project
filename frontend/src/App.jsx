@@ -549,7 +549,7 @@ function App() {
 
       const zoom = d3
         .zoom()
-        .scaleExtent([1, 8])
+        .scaleExtent([0.5, 8])
         .extent([[0, 0], [width, height]])
         .on('zoom', (event) => {
           plot.attr('transform', event.transform)
@@ -708,7 +708,7 @@ function App() {
       })
 
     const zoom = d3.zoom()
-      .scaleExtent([1, 8])
+      .scaleExtent([0.5, 8])
       .extent([[0, 0], [width, height]])
       .on('zoom', (event) => {
         plot.attr('transform', event.transform)
