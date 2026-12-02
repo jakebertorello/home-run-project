@@ -75,6 +75,9 @@ const stadiumAbbreviations = {
 
 function App() {
   const svgRef = useRef(null)
+  const compareSvgRef = useRef(null)
+  const [compareMode, setCompareMode] = useState(false)
+  const [compareStadium, setCompareStadium] = useState('Yankee Stadium')
   const zoomBehaviorRef = useRef(null)
   const simulatorSvgRef = useRef(null)
   const zoomTransformRef = useRef(d3.zoomIdentity)
@@ -564,6 +567,170 @@ function App() {
       svg.call(zoom.transform, initialZoom)
   }, [hits, stadiumData, filters, selectedStadium, selectedTeam, activeTab])
 
+
+  useEffect(() => {
+    if (
+      !compareMode ||
+      !compareSvgRef.current ||
+      !stadiumData.length ||
+      !hits.length
+    ) return
+
+    const compareTeam = stadiumGeometry[compareStadium] || 'generic'
+
+    let teamGeometry = stadiumData.filter(
+      (d) => d.team === compareTeam
+    )
+
+    if (!teamGeometry.length) {
+      teamGeometry = stadiumData.filter(
+        (d) => d.team === 'generic'
+      )
+    }
+
+    // Keep the hits from the ORIGINAL selected stadium.
+    const filteredHits = hits.filter(
+      (d) =>
+        d.venue_name === selectedStadium &&
+        filters[d.events] &&
+        d.hc_x !== '' &&
+        d.hc_y !== '' &&
+        d.hc_x != null &&
+        d.hc_y != null
+    )
+
+    const width = 700
+    const height = 700
+    const margin = 35
+    const padding = 8
+
+    const svg = d3.select(compareSvgRef.current)
+    svg.selectAll('*').remove()
+
+    svg
+      .attr('viewBox', `0 0 ${width} ${height}`)
+      .attr('preserveAspectRatio', 'xMidYMid meet')
+
+    const allX = [
+      ...teamGeometry.map((d) => +d.x),
+      ...filteredHits.map((d) => +d.hc_x),
+    ]
+
+    const allY = [
+      ...teamGeometry.map((d) => +d.y),
+      ...filteredHits.map((d) => +d.hc_y),
+    ]
+
+    const xExtent = d3.extent(allX)
+    const yExtent = d3.extent(allY)
+
+    const maxRange = Math.max(
+      xExtent[1] - xExtent[0],
+      yExtent[1] - yExtent[0]
+    )
+
+    const xCenter = (xExtent[0] + xExtent[1]) / 2
+    const yCenter = (yExtent[0] + yExtent[1]) / 2
+    const paddedRange = maxRange + padding * 2
+
+    const xDomain = [
+      xCenter - paddedRange / 2,
+      xCenter + paddedRange / 2,
+    ]
+
+    const yDomain = [
+      yCenter - paddedRange / 2,
+      yCenter + paddedRange / 2,
+    ]
+
+    const x = d3.scaleLinear()
+      .domain(xDomain)
+      .range([margin, width - margin])
+
+    const y = d3.scaleLinear()
+      .domain(yDomain)
+      .range([margin, height - margin])
+
+    const plot = svg.append('g').attr('class', 'plot')
+    const field = plot.append('g').attr('class', 'field')
+
+    const segmentColors = {
+      outfield_outer: '#315d43',
+      outfield_inner: '#467b54',
+      infield_outer: '#b69a72',
+      infield_inner: '#c7a77e',
+      foul_lines: '#ffffff',
+      home_plate: '#ffffff',
+    }
+
+    const segments = d3.group(teamGeometry, (d) => d.segment)
+
+    segments.forEach((points, segment) => {
+      field
+        .append('path')
+        .datum(points)
+        .attr(
+          'd',
+          d3.line()
+            .x((d) => x(+d.x))
+            .y((d) => y(+d.y))
+        )
+        .attr('fill', 'none')
+        .attr('stroke', segmentColors[segment] || '#ffffff')
+        .attr('stroke-width', segment === 'foul_lines' ? 2.5 : 1.8)
+        .attr('stroke-linejoin', 'round')
+        .attr('stroke-linecap', 'round')
+    })
+
+    const hitColor = {
+      home_run: '#f04438',
+      double: '#f5c542',
+      triple: '#38bdf8',
+    }
+
+    plot.append('g')
+      .attr('class', 'hits')
+      .selectAll('circle')
+      .data(filteredHits)
+      .join('circle')
+      .attr('cx', (d) => x(+d.hc_x))
+      .attr('cy', (d) => y(+d.hc_y))
+      .attr('r', 4)
+      .attr('fill', (d) => hitColor[d.events])
+      .attr('stroke', '#111827')
+      .attr('stroke-width', 0.7)
+      .attr('opacity', 0.8)
+      .on('mouseover', function () {
+        d3.select(this).attr('r', 7).attr('opacity', 1)
+      })
+      .on('mouseout', function () {
+        d3.select(this).attr('r', 4).attr('opacity', 0.8)
+      })
+
+    const zoom = d3.zoom()
+      .scaleExtent([1, 8])
+      .extent([[0, 0], [width, height]])
+      .on('zoom', (event) => {
+        plot.attr('transform', event.transform)
+      })
+
+    const initialZoom = d3.zoomIdentity
+      .translate(-width * 0.075, -height * 0.075)
+      .scale(1.15)
+
+    svg.call(zoom)
+    svg.call(zoom.transform, initialZoom)
+
+  }, [
+    compareMode,
+    compareStadium,
+    selectedStadium,
+    hits,
+    stadiumData,
+    filters,
+  ])
+
+
   useEffect(() => {
     if (!simulationResult || !simulatorSvgRef.current) return
     if (!simulatorScalesRef.current) return
@@ -875,6 +1042,7 @@ function App() {
           </div>
         </aside>
 
+      <div className={compareMode ? 'field-comparison active' : 'field-comparison'}>
         <section className="field-panel">
           <div className="field-header">
             <div>
@@ -886,6 +1054,13 @@ function App() {
               <span><i className="legend-home" /> HR</span>
               <span><i className="legend-double" /> 2B</span>
               <span><i className="legend-triple" /> 3B</span>
+
+              <button
+                className="compare-button"
+                onClick={() => setCompareMode(!compareMode)}
+              >
+                {compareMode ? 'Close Comparison' : 'Compare Stadium'}
+              </button>
             </div>
           </div>
 
@@ -977,10 +1152,43 @@ function App() {
             )}
           </div>
         </section>
+                    {compareMode && (
+            <section className="field-panel comparison-panel">
+              <div className="field-header">
+                <div>
+                  <h2>Stadium Comparison</h2>
+                  <span>
+                    {selectedStadium} hits displayed on {compareStadium}
+                  </span>
+                </div>
+
+                <select
+                  className="stadium-select"
+                  value={compareStadium}
+                  onChange={(e) => setCompareStadium(e.target.value)}
+                >
+                  {stadiumOptions
+                    .filter((stadium) => stadium !== selectedStadium)
+                    .map((stadium) => (
+                      <option key={stadium} value={stadium}>
+                        {stadium} ({stadiumAbbreviations[stadium] || 'N/A'})
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              <div className="field-container">
+                <svg
+                  ref={compareSvgRef}
+                  className="stadium-svg"
+                />
+              </div>
+            </section>
+          )}
+        </div>
       </section>
               </>
       )}
-
       {activeTab === 'simulator' && (
       <section className="simulator-layout">
         <div className="field-panel">

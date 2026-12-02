@@ -61,10 +61,10 @@
 
 .content {
   display: grid;
-  grid-template-columns: 240px minmax(0, 800px);
+  grid-template-columns: 240px minmax(0, 1fr);
   gap: 18px;
   align-items: start;
-  justify-content: start;
+  width: 100%;
 }
 
 
@@ -216,7 +216,7 @@
 .stadium-svg {
   display: block;
   width: 100%;
-  max-width: 560px;
+  max-width: none;
   height: auto;
   margin: 0 auto;
 }
@@ -665,6 +665,97 @@
 
 @media (max-width: 500px) {
   .summary-details {
+    grid-template-columns: 1fr;
+  }
+}
+.field-comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+}
+
+.field-comparison.active {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.field-comparison .field-panel {
+  width: 100%;
+  min-width: 0;
+}
+
+.field-comparison .field-container {
+  width: 100%;
+}
+
+.field-comparison .stadium-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.comparison-panel {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+@media (max-width: 900px) {
+  .field-comparison.active {
+    grid-template-columns: 1fr;
+  }
+}
+
+.field-comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+  width: 100%;
+}
+
+.field-comparison.active {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.field-comparison .field-panel {
+  min-width: 0;
+  width: 100%;
+}
+
+.comparison-panel {
+  margin: 0;
+  padding: 12px;
+}
+
+.compare-button {
+  border: 1px solid #4ade80;
+  border-radius: 8px;
+  padding: 9px 14px;
+  background: #315d43;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease;
+}
+
+.compare-button:hover {
+  background: #467b54;
+}
+
+@media (max-width: 1050px) {
+  .field-comparison.active {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .content {
     grid-template-columns: 1fr;
   }
 }
